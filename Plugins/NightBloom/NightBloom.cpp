@@ -51,8 +51,9 @@ namespace
             freqSm.setCurrentAndTargetValue (getParam ("freq"));
             driveSm.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (getParam ("drive")));
             freqUpdateCountdown = 0;
-            for (auto& f : hpIn)  f.setHighpass (sampleRate, freqSm.getCurrentValue());
-            for (auto& f : hpOut) f.setHighpass (sampleRate, freqSm.getCurrentValue());
+            lastFilterFreq = freqSm.getCurrentValue();
+            for (auto& f : hpIn)  f.setHighpass (sampleRate, lastFilterFreq);
+            for (auto& f : hpOut) f.setHighpass (sampleRate, lastFilterFreq);
         }
 
         void process (juce::AudioBuffer<float>& buffer) override
@@ -65,17 +66,19 @@ namespace
             outputSm.setTargetValue (juce::Decibels::decibelsToGain (getParam ("output")));
             float peak = 0.0f;
 
-            // The cutoff follows a 10 ms ramp. Recompute coefficients every eight samples:
+            // The cutoff follows a 10 ms ramp. Check coefficients every eight samples;
+            // settled frequencies reuse the exact existing coefficients.
             // this avoids a block-edge jump without doing trigonometry for every audio sample.
             for (int i = 0; i < n; ++i)
             {
                 const float freq = freqSm.getNextValue();
                 if (freqUpdateCountdown == 0)
                 {
-                    for (int c = 0; c < nCh; ++c)
+                    if (freq != lastFilterFreq)
                     {
-                        hpIn[c].setHighpass (sr, freq);
-                        hpOut[c].setHighpass (sr, freq);
+                        for (auto& f : hpIn)  f.setHighpass (sr, freq);
+                        for (auto& f : hpOut) f.setHighpass (sr, freq);
+                        lastFilterFreq = freq;
                     }
                     freqUpdateCountdown = kFrequencyUpdateInterval - 1;
                 }
@@ -106,6 +109,7 @@ namespace
         maw::Biquad hpIn[2], hpOut[2];
         juce::SmoothedValue<float> bloomSm, outputSm, freqSm, driveSm;
         int freqUpdateCountdown = 0;
+        float lastFilterFreq = 0.0f;
     };
 }
 
