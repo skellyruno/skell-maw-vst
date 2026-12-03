@@ -3,8 +3,27 @@ project(SkellMaw VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-if(APPLE)
-    set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "")
+
+# Build and run the real DSP sources under the small test shim without fetching JUCE.
+# Useful in CI and on machines that do not have the full plugin SDK installed.
+option(MAW_DSP_TESTS_ONLY "Configure only JUCE-free DSP regression tests" OFF)
+if(MAW_DSP_TESTS_ONLY)
+    enable_testing()
+    foreach(case IN ITEMS Constrictor NightBloom ButterflyDelay ShedSkin)
+        if(case STREQUAL "NightBloom")
+            set(test_name nightbloom)
+        elseif(case STREQUAL "ButterflyDelay")
+            set(test_name butterfly)
+        elseif(case STREQUAL "ShedSkin")
+            set(test_name shed)
+        else()
+            set(test_name constrictor)
+        endif()
+        add_executable(maw_dsp_${test_name} Tests/harness.cpp Plugins/${case}/${case}.cpp)
+        target_include_directories(maw_dsp_${test_name} PRIVATE Tests/shim)
+        add_test(NAME maw_dsp_${test_name} COMMAND maw_dsp_${test_name} ${test_name})
+    endforeach()
+    return()
 endif()
 
 # ---- JUCE (same approach as the StopDial template) ------------------------
@@ -20,7 +39,7 @@ else()
 endif()
 
 # ---- Shared artwork + shared library --------------------------------------
-juce_add_binary_data(MawArt HEADER_NAME "MawArtData.h" NAMESPACE MawArtData SOURCES Assets/art.jpg)
+juce_add_binary_data(MawArt HEADER_NAME "MawArtData.h" NAMESPACE MawArtData SOURCES Assets/art.jpg Assets/butterflies.png Assets/tongue.png)
 set_target_properties(MawArt PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
 
 add_library(MawCommon STATIC
@@ -39,10 +58,8 @@ target_link_libraries(MawCommon PUBLIC
     juce::juce_recommended_warning_flags)
 
 # ---- Plugins ----------------------------------------------------------------
+# Windows-first release format: VST3 only; no additional plugin formats.
 set(MAW_FORMATS VST3)
-if(APPLE)
-    list(APPEND MAW_FORMATS AU)
-endif()
 
 function(maw_add_plugin target product code description)
     juce_add_plugin(${target}
@@ -70,3 +87,16 @@ maw_add_plugin(ButterflyDelay "Butterfly Delay" BfDl "Ping-pong delay - Chapter 
 maw_add_plugin(ShedSkin       "Shed Skin"       ShSk "Freeze and glitch - Chapter 5")
 maw_add_plugin(Constrictor    "Constrictor"     CnSt "Compressor - Chapter 6")
 maw_add_plugin(NightBloom     "Night Bloom"     NtBl "Harmonic exciter - Chapter 7")
+
+# Exercise the actual JUCE processors, not the test shim. Opt-in to avoid
+# increasing ordinary developer build times and leave plugin identity intact.
+option(MAW_NATIVE_TESTS "Build actual JUCE processor regression tests" OFF)
+if(MAW_NATIVE_TESTS)
+    enable_testing()
+    foreach(case IN ITEMS DarkForest Hypnosis SerpentsMaw ButterflyDelay ShedSkin Constrictor NightBloom)
+        add_executable(maw_native_${case} Tests/native_smoke.cpp Plugins/${case}/${case}.cpp)
+        target_link_libraries(maw_native_${case} PRIVATE MawCommon)
+        add_test(NAME maw_native_${case} COMMAND maw_native_${case})
+        set_tests_properties(maw_native_${case} PROPERTIES TIMEOUT 120)
+    endforeach()
+endif()
