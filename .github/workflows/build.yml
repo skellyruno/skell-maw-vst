@@ -89,7 +89,8 @@ jobs:
           plugins: package/Night Bloom.vst3
           strictness-level: 5
           pluginval-version: v2.0.0-beta3
-      - name: Upload verified preview package
+      - name: Upload verified preview package (private repository only)
+        if: ${{ github.event.repository.visibility == 'private' }}
         uses: actions/upload-artifact@v6
         with:
           name: SkellMaw-Windows-VST3
