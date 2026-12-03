@@ -166,7 +166,7 @@ try {
     $commercialInfoPath = Join-Path $commercialCandidatePath "build-info.json"
     $commercialInfo = Get-Content -LiteralPath $commercialInfoPath -Raw | ConvertFrom-Json
     $commercialInfo.release_status = "preview-only; not a commercial release"
-    $commercialInfo.commercial_candidate = $true
+    $commercialInfo | Add-Member -NotePropertyName commercial_candidate -NotePropertyValue $true
     $commercialInfo | ConvertTo-Json -Depth 12 |
         Set-Content -LiteralPath $commercialInfoPath -Encoding utf8
     foreach ($pluginName in (Get-SkellMawPreviewPluginNames)) {
@@ -187,6 +187,10 @@ try {
     Assert-True -Condition ($commercialPackage.Info.release_status -eq "preview-only; not a commercial release") -Message "commercial candidate remains preview-only for the existing installer"
     Assert-True -Condition (Test-Path -LiteralPath (Join-Path $commercialCandidatePath "LICENSE") -PathType Leaf) -Message "commercial candidate carries its owner license"
     Assert-True -Condition (Test-Path -LiteralPath $noticePath -PathType Leaf) -Message "commercial candidate carries third-party notices"
+
+    # A legal-file mutation must fail package integrity validation before install.
+    Add-Content -LiteralPath $noticePath -Value "tampered"
+    Assert-Throws -Action { Test-SkellMawPreviewPackage -PackagePath $commercialCandidatePath } -Message "commercial notice checksum mismatch is rejected"
 
     $metadataTamperedPath = Join-Path $tempRoot "metadata-tampered-package"
     Copy-Item -LiteralPath $packagePath -Destination $metadataTamperedPath -Recurse

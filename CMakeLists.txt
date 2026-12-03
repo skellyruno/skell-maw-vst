@@ -87,3 +87,16 @@ maw_add_plugin(ButterflyDelay "Butterfly Delay" BfDl "Ping-pong delay - Chapter 
 maw_add_plugin(ShedSkin       "Shed Skin"       ShSk "Freeze and glitch - Chapter 5")
 maw_add_plugin(Constrictor    "Constrictor"     CnSt "Compressor - Chapter 6")
 maw_add_plugin(NightBloom     "Night Bloom"     NtBl "Harmonic exciter - Chapter 7")
+
+# Exercise the actual JUCE processors, not the test shim. Opt-in to avoid
+# increasing ordinary developer build times and leave plugin identity intact.
+option(MAW_NATIVE_TESTS "Build actual JUCE processor regression tests" OFF)
+if(MAW_NATIVE_TESTS)
+    enable_testing()
+    foreach(case IN ITEMS DarkForest Hypnosis SerpentsMaw ButterflyDelay ShedSkin Constrictor NightBloom)
+        add_executable(maw_native_${case} Tests/native_smoke.cpp Plugins/${case}/${case}.cpp)
+        target_link_libraries(maw_native_${case} PRIVATE MawCommon)
+        add_test(NAME maw_native_${case} COMMAND maw_native_${case})
+        set_tests_properties(maw_native_${case} PROPERTIES TIMEOUT 120)
+    endforeach()
+endif()

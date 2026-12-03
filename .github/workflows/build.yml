@@ -32,9 +32,11 @@ jobs:
         with:
           python-version: "3.12"
       - name: Configure Windows VST3 collection
-        run: cmake -S . -B build -A x64
+        run: cmake -S . -B build -A x64 -DMAW_NATIVE_TESTS=ON
       - name: Build Windows VST3 collection
         run: cmake --build build --config Release --parallel 2
+      - name: Test seven real JUCE processors
+        run: ctest --test-dir build -C Release --output-on-failure
       - name: Test release package validator
         run: python -m unittest discover -s Tools/tests -v
       - name: Test private-preview install and rollback

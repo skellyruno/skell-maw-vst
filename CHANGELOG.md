@@ -1,5 +1,15 @@
 # Skell Maw changelog
 
+## Consolidated preview candidate — 2026-12-02 (not released)
+
+- Fix the PowerShell commercial-candidate regression fixture: add the absent JSON property explicitly, and check that a mutated legal notice fails checksum validation.
+- Integrate PR #13 knob value/name clearance into the release candidate without changing the artwork or parameter controls.
+- Initialize Butterfly Delay from restored manual/sync time; keep delay-time smoothing for subsequent automation. Add immediate impulse timing regressions for 100 ms and quarter-note sync at 120 BPM.
+- Ignore empty host buffers and reject non-finite/non-positive host tempo values.
+- Add opt-in real JUCE processor smoke tests for all seven chapters covering parameter-state recall, mono/stereo, 44.1/48/96/192 kHz, zero/odd/oversized blocks and automation endpoints. Run them in Windows preview CI before packaging.
+- Existing verified previews, identities and APVTS state schema remain unchanged. New Windows/installer/native-test results, local Quick4 visual capture, independent listening and FL Studio validation are pending.
+
+
 ## 1.0.0 — source-quality update (2026-11-14, not a released binary)
 
 - Correct the string-aware VST3 metadata regression fixture to use valid escaped JSON quotes and backslashes; parser behavior and package contents are unchanged.

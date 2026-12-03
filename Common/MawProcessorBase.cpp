@@ -1,5 +1,6 @@
 #include "MawProcessorBase.h"
 #include "MawEditor.h"
+#include <cmath>
 
 namespace
 {
@@ -85,6 +86,8 @@ void MawProcessorBase::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
 {
     juce::ScopedNoDenormals noDenormals;
     const int n = buffer.getNumSamples();
+    if (n == 0 || buffer.getNumChannels() == 0)
+        return;
 
     for (int c = getTotalNumInputChannels(); c < getTotalNumOutputChannels(); ++c)
         buffer.clear (c, 0, n);
@@ -101,7 +104,8 @@ double MawProcessorBase::getHostBpm() const
     if (auto* ph = getPlayHead())
         if (auto pos = ph->getPosition())
             if (auto bpm = pos->getBpm())
-                return juce::jlimit (30.0, 300.0, *bpm);
+                if (std::isfinite (*bpm) && *bpm > 0.0)
+                    return juce::jlimit (30.0, 300.0, *bpm);
     return 120.0;
 }
 

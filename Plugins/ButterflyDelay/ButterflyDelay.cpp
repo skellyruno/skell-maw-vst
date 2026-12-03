@@ -41,7 +41,7 @@ namespace
             for (auto& d : dl) d.init ((int) (2.2 * sampleRate) + 4);
             for (auto& f : fbLp) f.reset();
             timeSm.reset (sampleRate, 0.15);
-            timeSm.setCurrentAndTargetValue ((float) (0.38 * sampleRate));
+            timeSm.setCurrentAndTargetValue (delayMilliseconds() * 0.001f * (float) sampleRate);
             phase = 0.0f;
         }
 
@@ -50,14 +50,8 @@ namespace
             const int n = buffer.getNumSamples();
             const int nCh = juce::jmin (2, buffer.getNumChannels());
 
-            float ms = getParam ("time");
-            const int sync = getChoice ("sync");
-            if (sync > 0)
-            {
-                static constexpr float beats[] = { 0.0f, 0.25f, 0.5f, 0.75f, 1.0f, 2.0f };
-                ms = beats[sync] * 60000.0f / (float) getHostBpm();
-            }
-            timeSm.setTargetValue (juce::jlimit (5.0f, 2000.0f, ms) * 0.001f * (float) sr);
+            const float ms = delayMilliseconds();
+            timeSm.setTargetValue (ms * 0.001f * (float) sr);
 
             const float fb = getParam ("feedback"), spread = getParam ("spread"), mix = getParam ("mix");
             const float a = maw::OnePoleLP::coeff (getParam ("tone"), sr);
@@ -99,6 +93,16 @@ namespace
         }
 
     private:
+        float delayMilliseconds() const
+        {
+            const int sync = getChoice ("sync");
+            static constexpr float beats[] = { 0.0f, 0.25f, 0.5f, 0.75f, 1.0f, 2.0f };
+            const float ms = sync > 0 && sync < 6
+                ? beats[sync] * 60000.0f / (float) getHostBpm()
+                : getParam ("time");
+            return juce::jlimit (5.0f, 2000.0f, ms);
+        }
+
         maw::DelayLine dl[2];
         maw::OnePoleLP fbLp[2];
         juce::SmoothedValue<float> timeSm;

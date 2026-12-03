@@ -160,9 +160,15 @@ static void testNightBloom()
 static void testButterfly()
 {
     { Rig r; r.p->set ("time", 100); r.p->set ("feedback", 0.5f); r.p->set ("flutter", 0); r.p->set ("spread", 0); r.p->set ("mix", 1); r.p->set ("tone", 18000);
-      r.p->prepareToPlay (SR, 512);   // refresh smoother to the new time
-      auto o = run (r, 30000, 512, impulse, 1.0f);   // smoother starts at 380 ms, so let time settle first
-      (void) o; }
+      r.p->prepareToPlay (SR, 512);
+      auto o = run (r, 12000, 512, impulse, 1.0f);
+      const auto pos = (size_t) (0.1 * SR);
+      CHECK (std::abs (o[0][pos]) > 0.9f, "restored 100 ms delay must start at the saved time");
+      CHECK (peak (std::vector<float> (o[0].begin(), o[0].begin() + (long) pos - 2)) < 1e-5f, "unexpected echo before restored delay"); }
+    { Rig r; r.p->set ("sync", 4); r.p->set ("flutter", 0); r.p->set ("spread", 0); r.p->set ("mix", 1); r.p->set ("tone", 18000);
+      r.p->prepareToPlay (SR, 512);
+      auto o = run (r, 30000, 512, impulse, 1.0f);
+      CHECK (std::abs (o[0][22050]) > 0.9f, "restored quarter-note delay at 120 BPM must start at 500 ms"); }
     { Rig r; r.p->set ("time", 380); r.p->set ("feedback", 0.5f); r.p->set ("flutter", 0); r.p->set ("spread", 0); r.p->set ("mix", 1); r.p->set ("tone", 18000);
       auto o = run (r, 60000, 512, impulse, 1.0f); size_t pos = 0; float best = 0; for (size_t i = 100; i < o[0].size(); ++i) if (std::abs (o[0][i]) > best) { best = std::abs (o[0][i]); pos = i; }
       std::printf ("  first echo at sample %zu (expect ~%d), amp %.3f\n", pos, (int) (0.38 * SR), best);
